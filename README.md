@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.js`. The page auto-updates
 
 This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
 
+## Testing the brokers player v3
+
+Set `PLAYER_V3_HOST` (in `.env.local`) to a running v3, e.g. `http://localhost:3201/`.
+`getIframe` still answers with player/v2 URLs; with the variable set, the iframes load
+`/player/v3/` from that host instead. Unset, the page uses v2 as the API returns it.
+
+To test against staging, `NEXT_PUBLIC_API_URL` must be `https://stagingapiv2.olecams.com`
+and v3 must use the staging API too (`sendMessage("enabledevbug-devapi=1")`, then reload).
+
+The room's **Propina 1** and **Toy 2** buttons send a tip from the server, as a real
+partner does (`/brokers/tip`, test user, `pruebas: 1`). They reuse the page's partner
+token: asking for a new one revokes the previous one, and the open iframe gets 403.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

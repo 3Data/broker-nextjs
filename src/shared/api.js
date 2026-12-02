@@ -94,6 +94,45 @@ export const getPartnerToken = async () => {
   return { data, status, error };
 };
 
+// The test user the iframe connects as, and who sends the tips
+const TEST_USER = {
+  userid: "userid-brokerstest",
+  nick: "usernick-brokerstest",
+  token: "usertoken-brokerstest",
+};
+
+export const sendTip = async ({ roomId, type, amount, partnerToken }) => {
+  let error;
+  let status;
+  let data;
+
+  const response = await fetch(`${API_URL}/brokers/tip`, {
+    method: "POST",
+    body: JSON.stringify({
+      type,
+      amount,
+      id: roomId,
+      app: process.env.NEXT_PUBLIC_APP_ID,
+      userid: TEST_USER.userid,
+      nick: TEST_USER.nick,
+      trackid: "test",
+      pruebas: 1,
+    }),
+    headers: { ...DEFAULT_HEADERS, "partner-token": partnerToken },
+  });
+
+  status = response.status;
+
+  if (response.ok) {
+    const json = await response.json();
+    data = json.message;
+  } else {
+    error = await response.json();
+  }
+
+  return { data, status, error };
+};
+
 export const getIframe = async ({ roomId, partnerToken }) => {
   let error;
   let status;
@@ -105,10 +144,10 @@ export const getIframe = async ({ roomId, partnerToken }) => {
   url.searchParams.append("app", process.env.NEXT_PUBLIC_APP_ID);
   url.searchParams.append("mode", "auto");
   url.searchParams.append("id", roomId);
-  url.searchParams.append("userid", "userid-brokerstest");
+  url.searchParams.append("userid", TEST_USER.userid);
   url.searchParams.append("userLang", "es");
-  url.searchParams.append("token", "usertoken-brokerstest");
-  url.searchParams.append("nick", "usernick-brokerstest");
+  url.searchParams.append("token", TEST_USER.token);
+  url.searchParams.append("nick", TEST_USER.nick);
   url.searchParams.append("pruebas", 1);
   url.searchParams.append("stagingIframe", 0);
   url.searchParams.append("ttl", 45);
@@ -125,10 +164,29 @@ export const getIframe = async ({ roomId, partnerToken }) => {
 
   if (response.ok) {
     const json = await response.json();
-    data = json.message;
+    data = toPlayerV3(json.message);
   } else {
     error = await response.json();
   }
 
   return { data, status, error };
+};
+
+// With PLAYER_V3_HOST (e.g. http://localhost:3201/) the iframes load player/v3 from that
+// host instead of the player/v2 URLs the API returns
+const toPlayerV3 = (iframe) => {
+  const host = process.env.PLAYER_V3_HOST;
+  if (!host || !iframe) return iframe;
+
+  const rewrite = (src) => {
+    const url = new URL(src);
+    const path = url.pathname.replace("/player/v2/", "/player/v3/");
+    return new URL(`${path}${url.search}`, host).toString();
+  };
+
+  return {
+    ...iframe,
+    urlVideo: rewrite(iframe.urlVideo),
+    urlChat: rewrite(iframe.urlChat),
+  };
 };
