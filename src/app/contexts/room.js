@@ -16,6 +16,8 @@ const Room = createContext();
 export const RoomProvider = ({
   children,
   sessionToken,
+  roomId,
+  partnerToken,
   defaultMode = "offline",
 }) => {
   const [muted, setMuted] = useState(false);
@@ -67,6 +69,7 @@ export const RoomProvider = ({
         break;
       case "rejected":
       case "accepted":
+      case "cancelled":
         setRequestingVIP(false);
         break;
       // no default
@@ -120,6 +123,8 @@ export const RoomProvider = ({
   return (
     <Room.Provider
       value={{
+        roomId,
+        partnerToken,
         communicator,
         playing,
         muted,

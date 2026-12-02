@@ -1,8 +1,10 @@
 "use client";
 
+import { useTransition } from "react";
 import { twMerge } from "tailwind-merge";
 
 import { useRoom } from "@/app/contexts/room";
+import { tip } from "@/app/webcam/[nick]/actions";
 
 import { ControlButton } from "@/components/ControlButton";
 
@@ -10,6 +12,8 @@ import { Volume2Icon, VolumeXIcon, WebcamIcon } from "lucide-react";
 
 export const Controls = () => {
   const {
+    roomId,
+    partnerToken,
     muted,
     toggleMute,
     volume,
@@ -37,6 +41,24 @@ export const Controls = () => {
 
   const vipDisabled =
     !playing || disconnected || roomMode === "vip" || requestingVIP;
+
+  // Tips go from the partner's server to the API, as a real partner would send them;
+  // they come back through the player as chat messages
+  const [sendingTip, startTip] = useTransition();
+  // The API decides whether a tip is valid; only avoid double clicks
+  const tipDisabled = sendingTip;
+
+  const sendTip = ({ type, amount }) =>
+    startTip(async () => {
+      const { status, error } = await tip({
+        roomId,
+        type,
+        amount,
+        partnerToken,
+      });
+      console.log("tip", { type, amount, status, error });
+      if (error) alert(`Error en la propina (${status}): ${JSON.stringify(error)}`);
+    });
 
   return (
     <div className="bg-slate-200 p-1.5 rounded-md rounded-t-none flex items-center gap-1">
@@ -78,6 +100,19 @@ export const Controls = () => {
       </ControlButton>
       <ControlButton onClick={goToVIP} disabled={vipDisabled}>
         {requestingVIP ? "Solicitando..." : "Solicitar VIP"}
+      </ControlButton>
+      <ControlButton
+        onClick={() => sendTip({ type: "credits", amount: 1 })}
+        disabled={tipDisabled}
+      >
+        Propina 1
+      </ControlButton>
+      <ControlButton
+        onClick={() => sendTip({ type: "toy", amount: 2 })}
+        // A toy only works with the user in the room (a tip goes even offline)
+        disabled={tipDisabled || !playing || disconnected}
+      >
+        Toy 2
       </ControlButton>
     </div>
   );

@@ -7,7 +7,26 @@ import { getIframe, getPartnerToken, getRoom } from "@/shared/api";
 export default async function Webcam(props) {
   const params = await props.params;
   const { data: partnerToken } = await getPartnerToken();
-  const { data: room } = await getRoom({ nick: params.nick, partnerToken });
+  const {
+    data: room,
+    status,
+    error,
+  } = await getRoom({ nick: params.nick, partnerToken });
+
+  if (!room) {
+    return (
+      <main className="container mx-auto p-2 grow">
+        <p className="font-semibold">Error al obtener la sala</p>
+        <p className="text-red-500">
+          {status}: {error?.code} {error?.error}
+        </p>
+        <pre className="text-xs whitespace-pre-wrap">
+          {JSON.stringify(error, null, 2)}
+        </pre>
+      </main>
+    );
+  }
+
   const { data: iframe } = await getIframe({ roomId: room.id, partnerToken });
 
   return (
@@ -16,6 +35,8 @@ export default async function Webcam(props) {
       <div className="h-2 sm:h-8" />
       <RoomProvider
         sessionToken={iframe.sessionToken}
+        roomId={room.id}
+        partnerToken={partnerToken}
         defaultMode={room.roomMode}
       >
         <div className="flex flex-col grow sm:grow-0 sm:grid sm:grid-cols-3 gap-1">
