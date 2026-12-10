@@ -1,49 +1,67 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# brokers-appdir
 
-## Getting Started
+Ejemplo de integración de un partner de brokers con Next.js (App Router): lista las salas,
+abre una con el player de brokers y la controla con
+[`@pw2016/pw-player-communicator`](https://github.com/3Data/pw-player-communicator).
+Se usa en local para probar y está desplegado en Vercel como ejemplo usable.
 
-First, run the development server:
+## Cómo funciona
+
+Todo lo que necesita credenciales pasa en el servidor (`src/shared/api.js`, marcado
+`server-only`):
+
+1. **Token del partner:** `POST /partner` con `BROKER_ID` y `PARTNER_SECRET`. La respuesta
+   se cachea 1 h (`fetch` con `revalidate`).
+2. **Salas:** la portada (`src/app/page.js`) pide `/rooms/oc` y enlaza cada una a
+   `/webcam/{nick}`.
+3. **Sala:** `src/app/webcam/[nick]/page.js` pide la performer (`/performer/{nick}`) y el
+   iframe (`/brokers/iframe`), con un usuario de pruebas fijo y `pruebas=1`.
+4. **Player:** el navegador monta los iframes que devuelve la API (`video-frame` y
+   `chat-frame`) y crea el communicator con su `sessionToken`. Desde ahí, volumen, cam,
+   privado, VIP y los mensajes de chat van por el communicator.
+5. **Propinas:** los botones **Propina 1** y **Toy 2** las envían desde el servidor, como
+   un partner real (`POST /brokers/tip`). La action se define dentro de la página y
+   captura el token con el que se pidió el iframe: Next lo cifra antes de enviarlo al
+   navegador, así que el cliente nunca lo tiene en claro.
+
+Cada `POST /partner` revoca el token anterior del partner, y con él los iframes abiertos
+(`/brokers/connect` responde 403). Por eso la propina no pide un token nuevo, y por eso
+en local, tras hacer pruebas, la demo de Vercel puede fallar hasta que renueve el suyo.
+
+El chat tiene dos pestañas: **Chat iframe** muestra el `chat-frame` de la API y **Chat
+integration** pinta los mensajes que llegan por el communicator (`chatMessage`) y envía
+con `sendMessage`.
+
+## Puesta en marcha
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev   # http://localhost:3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Las variables van en `.env.local` (`.env` es solo la plantilla). Todas se leen en el
+servidor: no lleves ninguna a `NEXT_PUBLIC_`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Variable | |
+|---|---|
+| `API_URL` | API de brokers, p. ej. `https://apiv2.olecams.com` |
+| `APP_ID` | app del partner |
+| `BROKER_ID`, `PARTNER_SECRET` | credenciales del partner para `POST /partner` |
+| `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | basic auth de todas las páginas (`src/proxy.js`). Vacías, se entra con usuario y contraseña vacíos |
+| `PLAYER_V3_HOST` | opcional, ver abajo |
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Probar otro player v3
 
-## Testing the brokers player v3
+Con `PLAYER_V3_HOST` (p. ej. `http://localhost:3201/`, un v3 arrancado en local), los
+iframes se cargan desde ese host en vez del que devuelve la API, con la misma ruta y el
+mismo `sessionToken`. Sin la variable, se usan las URLs de la API tal cual.
 
-Set `PLAYER_V3_HOST` (in `.env.local`) to a running v3, e.g. `http://localhost:3201/`.
-`getIframe` still answers with player/v2 URLs; with the variable set, the iframes load
-`/player/v3/` from that host instead. Unset, the page uses v2 as the API returns it.
+Para probar contra staging, `API_URL` tiene que ser `https://stagingapiv2.olecams.com` y
+el player también tiene que usar la API de staging (`sendMessage("enabledevbug-devapi=1")`
+en el chat y recargar).
 
-To test against staging, `API_URL` must be `https://stagingapiv2.olecams.com`
-and v3 must use the staging API too (`sendMessage("enabledevbug-devapi=1")`, then reload).
+## Despliegue
 
-The room's **Propina 1** and **Toy 2** buttons send a tip from the server, as a real
-partner does (`/brokers/tip`, test user, `pruebas: 1`). They reuse the page's partner
-token: asking for a new one revokes the previous one, and the open iframe gets 403.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+En Vercel, con las mismas variables en el proyecto. Las server actions solo valen para el
+build que las generó: tras un despliegue, una sala abierta antes tiene que recargarse para
+enviar propinas.
