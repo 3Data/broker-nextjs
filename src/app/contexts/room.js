@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-import { Communicator } from "@pw2016/pw-player-communicator";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import { checkAudio } from "@/shared/utils";
+import { useCommunicator } from "@/shared/useCommunicator";
 
 const Room = createContext();
 
@@ -25,117 +19,66 @@ export const RoomProvider = ({
   const [requestingVIP, setRequestingVIP] = useState(false);
   const [userCamStatus, setUserCamStatus] = useState(null);
   const [disconnectionReason, setDisconnectionReason] = useState(null);
+  const [messages, setMessages] = useState([]);
 
-  const [communicator, setCommunicator] = useState(null);
-
-  useEffect(() => {
-    setCommunicator(new Communicator({ sessionToken }));
-  }, [sessionToken]);
-
-  const activateUserCam = () => {
-    if (!communicator) return;
-    communicator.activateUserCam();
-  };
-
-  const deactivateUserCam = () => {
-    if (!communicator) return;
-    communicator.deactivateUserCam();
-  };
+  const communicator = useCommunicator(sessionToken, {
+    videoPlay: () => {
+      setPlaying(true);
+      if (!checkAudio()) setMuted(true);
+    },
+    roomModeUpdate: setRoomMode,
+    VIPRequestStatusUpdate: (status) => {
+      switch (status) {
+        case "requesting":
+          setRequestingVIP(true);
+          break;
+        case "rejected":
+        case "accepted":
+        case "cancelled":
+          setRequestingVIP(false);
+          break;
+        // no default
+      }
+    },
+    userCamStatus: (status) => setUserCamStatus(status.toLowerCase()),
+    disconnected: setDisconnectionReason,
+    chatMessage: (message) => setMessages((current) => [...current, message]),
+  });
 
   const toggleMute = () => setMuted(!muted);
 
-  const goToGroupChat = () => {
-    if (!communicator) return;
-    communicator.goToGroupChat();
-  };
-
   const goToVIP = () => {
-    if (!communicator) return;
     communicator.requestVIP();
     setRequestingVIP(true);
   };
 
-  const onVideoPlay = useCallback(() => {
-    setPlaying(true);
-    if (!checkAudio()) setMuted(true);
-  }, []);
-
-  const onVIPRequestStatusUpdate = useCallback((status) => {
-    switch (status) {
-      case "requesting":
-        setRequestingVIP(true);
-        break;
-      case "rejected":
-      case "accepted":
-      case "cancelled":
-        setRequestingVIP(false);
-        break;
-      // no default
-    }
-  }, []);
-
-  const onUserCamStatus = useCallback((status) => {
-    setUserCamStatus(status.toLowerCase());
-  }, []);
-
-  const onDisconnected = useCallback((reason) => {
-    setDisconnectionReason(reason);
-  }, []);
-
+  // Sync mute and volume with the player
   useEffect(() => {
-    if (!communicator) return;
-    communicator.on("videoPlay", onVideoPlay);
-    communicator.on("roomModeUpdate", setRoomMode);
-    communicator.on("userCamStatus", onUserCamStatus);
-    communicator.on("disconnected", onDisconnected);
-
-    return () => {
-      communicator.off("videoPlay", onVideoPlay);
-      communicator.off("roomModeUpdate", setRoomMode);
-      communicator.off("userCamStatus", onUserCamStatus);
-      communicator.off("disconnected", onDisconnected);
-    };
-  }, [communicator, onDisconnected, onUserCamStatus, onVideoPlay]);
-
-  // Sync mute with communicator
-  useEffect(() => {
-    if (!communicator) return;
     communicator.setMuted(muted);
   }, [communicator, muted]);
-
-  // Sync volume with communicator
   useEffect(() => {
-    if (!communicator) return;
     communicator.setVolume(volume);
   }, [communicator, volume]);
-
-  // Sync VIP request status with communicator
-  useEffect(() => {
-    if (!communicator) return;
-    communicator.on("VIPRequestStatusUpdate", onVIPRequestStatusUpdate);
-    return () => {
-      communicator.off("VIPRequestStatusUpdate", onVIPRequestStatusUpdate);
-    };
-  }, [communicator, onVIPRequestStatusUpdate]);
 
   return (
     <Room.Provider
       value={{
-        communicator,
         playing,
         muted,
         toggleMute,
-        goToGroupChat,
+        goToGroupChat: communicator.goToGroupChat,
         goToVIP,
         roomMode,
         volume,
         setVolume,
         requestingVIP,
-        activateUserCam,
-        deactivateUserCam,
+        activateUserCam: communicator.activateUserCam,
+        deactivateUserCam: communicator.deactivateUserCam,
         userCamStatus,
         disconnectionReason,
         disconnected: !!disconnectionReason,
+        messages,
+        sendMessage: communicator.sendMessage,
       }}
     >
       {children}
