@@ -16,9 +16,11 @@ Todo lo que necesita credenciales pasa en el servidor (`src/shared/api.js`, marc
    `/webcam/{nick}`.
 3. **Sala:** `src/app/webcam/[nick]/page.js` pide la performer (`/performer/{nick}`) y el
    iframe (`/brokers/iframe`), con un usuario de pruebas fijo y `pruebas=1`.
-4. **Player:** el navegador monta los iframes que devuelve la API (`video-frame` y
-   `chat-frame`) y crea el communicator con su `sessionToken`. Desde ahí, volumen, cam,
-   privado, VIP y los mensajes de chat van por el communicator.
+4. **Player:** el navegador monta el `video-frame` que devuelve la API, donde el player
+   v3 lleva toda la sala, chat incluido; no hay `chat-frame`. El communicator vive lo
+   que vive la sala (`src/shared/useCommunicator.js`): se crea con su `sessionToken` al
+   entrar y se destruye (`destroy()`) al salir, también al cambiar de sala sin recargar.
+   Volumen, cam, privado, VIP y el chat van por él.
 5. **Propinas:** los botones **Propina 1** y **Toy 2** las envían desde el servidor, como
    un partner real (`POST /brokers/tip`). La action se define dentro de la página y
    captura el token con el que se pidió el iframe: Next lo cifra antes de enviarlo al
@@ -28,9 +30,9 @@ Cada `POST /partner` revoca el token anterior del partner, y con él los iframes
 (`/brokers/connect` responde 403). Por eso la propina no pide un token nuevo, y por eso
 en local, tras hacer pruebas, la demo de Vercel puede fallar hasta que renueve el suyo.
 
-El chat tiene dos pestañas: **Chat iframe** muestra el `chat-frame` de la API y **Chat
-integration** pinta los mensajes que llegan por el communicator (`chatMessage`) y envía
-con `sendMessage`.
+El chat lo pinta la página con los mensajes que llegan por el communicator
+(`chatMessage`) y envía con `sendMessage`. Si la página tuviera un `chat-frame`, o el
+player fuera v2, el communicator 3 lo avisa en la consola.
 
 ## Puesta en marcha
 

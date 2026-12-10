@@ -47,6 +47,8 @@ export default async function Webcam(props) {
       <h1>Sala de: {room.nick}</h1>
       <div className="h-2 sm:h-8" />
       <RoomProvider
+        // A new room gets a new provider, and with it a new communicator
+        key={iframe.sessionToken}
         sessionToken={iframe.sessionToken}
         defaultMode={room.roomMode}
       >
@@ -56,7 +58,7 @@ export default async function Webcam(props) {
             <Controls tip={tip} />
           </div>
           <div className="flex flex-col grow relative">
-            <Chat urlChat={iframe.urlChat} sessionToken={iframe.sessionToken} />
+            <Chat />
           </div>
         </div>
       </RoomProvider>
