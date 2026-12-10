@@ -2,7 +2,7 @@ import { RoomProvider } from "@/app/contexts/room";
 import { Controls } from "@/components/Controls";
 import { Video } from "@/components/Video";
 import { Chat } from "@/components/chat";
-import { getIframe, getPartnerToken, getRoom } from "@/shared/api";
+import { getIframe, getPartnerToken, getRoom, sendTip } from "@/shared/api";
 
 export default async function Webcam(props) {
   const params = await props.params;
@@ -29,20 +29,31 @@ export default async function Webcam(props) {
 
   const { data: iframe } = await getIframe({ roomId: room.id, partnerToken });
 
+  // Sends the tip with the same partner token the iframe was asked with: a new one would
+  // revoke it. Next encrypts what the action captures before it reaches the browser
+  async function tip({ type, amount }) {
+    "use server";
+    const { status, error } = await sendTip({
+      roomId: room.id,
+      type,
+      amount,
+      partnerToken,
+    });
+    return { status, error };
+  }
+
   return (
     <main className="container mx-auto p-2 grow flex flex-col">
       <h1>Sala de: {room.nick}</h1>
       <div className="h-2 sm:h-8" />
       <RoomProvider
         sessionToken={iframe.sessionToken}
-        roomId={room.id}
-        partnerToken={partnerToken}
         defaultMode={room.roomMode}
       >
         <div className="flex flex-col grow sm:grow-0 sm:grid sm:grid-cols-3 gap-1">
           <div className="sm:col-span-2">
             <Video src={iframe.urlVideo} />
-            <Controls />
+            <Controls tip={tip} />
           </div>
           <div className="flex flex-col grow relative">
             <Chat urlChat={iframe.urlChat} sessionToken={iframe.sessionToken} />

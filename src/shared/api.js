@@ -1,3 +1,5 @@
+import "server-only";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const DEFAULT_HEADERS = {

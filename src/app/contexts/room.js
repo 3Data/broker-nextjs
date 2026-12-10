@@ -16,8 +16,6 @@ const Room = createContext();
 export const RoomProvider = ({
   children,
   sessionToken,
-  roomId,
-  partnerToken,
   defaultMode = "offline",
 }) => {
   const [muted, setMuted] = useState(false);
@@ -123,8 +121,6 @@ export const RoomProvider = ({
   return (
     <Room.Provider
       value={{
-        roomId,
-        partnerToken,
         communicator,
         playing,
         muted,
