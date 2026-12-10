@@ -1,6 +1,6 @@
 import "server-only";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.API_URL;
 
 const DEFAULT_HEADERS = {
   accept: "application/json; charset=utf-8",
@@ -74,8 +74,8 @@ export const getPartnerToken = async () => {
   const response = await fetch(url, {
     method: "POST",
     body: JSON.stringify({
-      id: process.env.NEXT_PUBLIC_BROKER_ID,
-      secret: process.env.NEXT_PUBLIC_SECRET,
+      id: process.env.BROKER_ID,
+      secret: process.env.PARTNER_SECRET,
     }),
     headers: DEFAULT_HEADERS,
     next: {
@@ -114,7 +114,7 @@ export const sendTip = async ({ roomId, type, amount, partnerToken }) => {
       type,
       amount,
       id: roomId,
-      app: process.env.NEXT_PUBLIC_APP_ID,
+      app: process.env.APP_ID,
       userid: TEST_USER.userid,
       nick: TEST_USER.nick,
       trackid: "test",
@@ -143,7 +143,7 @@ export const getIframe = async ({ roomId, partnerToken }) => {
   const url = new URL(`${API_URL}/brokers/iframe`);
 
   url.searchParams.append("room", roomId);
-  url.searchParams.append("app", process.env.NEXT_PUBLIC_APP_ID);
+  url.searchParams.append("app", process.env.APP_ID);
   url.searchParams.append("mode", "auto");
   url.searchParams.append("id", roomId);
   url.searchParams.append("userid", TEST_USER.userid);
