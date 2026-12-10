@@ -4,16 +4,13 @@ import { useTransition } from "react";
 import { twMerge } from "tailwind-merge";
 
 import { useRoom } from "@/app/contexts/room";
-import { tip } from "@/app/webcam/[nick]/actions";
 
 import { ControlButton } from "@/components/ControlButton";
 
 import { Volume2Icon, VolumeXIcon, WebcamIcon } from "lucide-react";
 
-export const Controls = () => {
+export const Controls = ({ tip }) => {
   const {
-    roomId,
-    partnerToken,
     muted,
     toggleMute,
     volume,
@@ -50,12 +47,7 @@ export const Controls = () => {
 
   const sendTip = ({ type, amount }) =>
     startTip(async () => {
-      const { status, error } = await tip({
-        roomId,
-        type,
-        amount,
-        partnerToken,
-      });
+      const { status, error } = await tip({ type, amount });
       console.log("tip", { type, amount, status, error });
       if (error) alert(`Error en la propina (${status}): ${JSON.stringify(error)}`);
     });
